@@ -86,11 +86,13 @@ The allowlist is every person's handles plus *Also allow*. **Empty means no one.
 4. The turn closes when Spectrum Out has sent, or after *Turn timeout* (330 s). Lines written while a
    turn is open wait for the next turn, so a conversation never has two agent runs at once.
 
-**Sessions** end on 30 minutes of silence, on the calendar day changing in the time zone, or on
+**Sessions** end on 30 minutes of silence, on the calendar day changing (the system's time zone,
+`TZ`), or on
 `/nystart` from the person. A new session has a new `sessionId`, so the agent's memory of the
 conversation starts over. The reason is cost: a provider's prompt cache fades in minutes, and a long
-history that has gone cold is written again in full. The session state is kept in the context store,
-so a persistent store keeps it across restarts.
+history that has gone cold is written again in full. The session state is kept in the context store
+chosen in the configuration (the stores of `contextStorage` in settings.js), so a persistent store
+keeps it across restarts.
 
 ## Notifications and automation turns
 

@@ -61,7 +61,7 @@ module.exports = function (RED) {
             batchWindowMs: num(config.batchWindow, 2500),
             idleMs: num(config.idleMinutes, 30) * 60 * 1000,
             turnTimeoutMs: num(config.turnTimeout, 330) * 1000,
-            timeZone: config.timeZone || process.env.TZ || undefined,
+            // No time zone option: the day boundary is the system's (TZ), as in the other packages.
             log: { info: m => node.log(m), warn: m => node.warn(m), debug: m => node.debug(m) }
         });
         node.hub = hub;

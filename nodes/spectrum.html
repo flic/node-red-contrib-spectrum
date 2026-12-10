@@ -48,12 +48,8 @@
         <input type="number" id="node-config-input-turnTimeout" style="width:90px" min="1"> s without an answer close the turn
     </div>
     <div class="form-row">
-        <label for="node-config-input-timeZone"><i class="fa fa-globe"></i> Time zone</label>
-        <input type="text" id="node-config-input-timeZone" placeholder="the system's (TZ)">
-    </div>
-    <div class="form-row">
         <label for="node-config-input-store"><i class="fa fa-database"></i> Context store</label>
-        <input type="text" id="node-config-input-store" placeholder="default">
+        <select id="node-config-input-store" style="width:70%"></select>
     </div>
     <div class="form-row">
         <label>&nbsp;</label>
@@ -90,12 +86,13 @@
         <dt>Also allow</dt><dd>Handles that may write without being a person.</dd>
         <dt>Batch</dt><dd>Lines written within this window of each other are one turn.</dd>
         <dt>Session</dt><dd>Silence that ends a session; the calendar day changing ends it too, and
-        so does <code>/nystart</code> from the person. A new session has a new
+        so does <code>/nystart</code> from the person. The day is the system's, in its time zone
+        (<code>TZ</code>), as in the other packages. A new session has a new
         <code>msg.sessionId</code>.</dd>
         <dt>Turn timeout</dt><dd>A turn waits for its answer from Spectrum Out this long; new lines
         wait for the turn. Longer than the agent's own timeout.</dd>
-        <dt>Context store</dt><dd>Where sessions are kept. A persistent store keeps them across
-        restarts.</dd>
+        <dt>Context store</dt><dd>Where sessions are kept, one of the stores in
+        <code>contextStorage</code> in settings.js. A persistent store keeps them across restarts.</dd>
     </dl>
     <h3>Who may write</h3>
     <p>The allowlist is every person's handles plus <em>Also allow</em>. Empty means no one. Unknown
@@ -118,7 +115,6 @@ RED.nodes.registerType('ftb-spectrum', {
         batchWindow: { value: 2500, validate: RED.validators.number(true) },
         idleMinutes: { value: 30, validate: RED.validators.number(true) },
         turnTimeout: { value: 330, validate: RED.validators.number(true) },
-        timeZone: { value: '' },
         store: { value: '' },
         reactions: { value: true },
         firstTurnHint: { value: true },
@@ -128,6 +124,14 @@ RED.nodes.registerType('ftb-spectrum', {
         projectId: { type: 'text' },
         projectSecret: { type: 'password' }
     },
-    label: function () { return this.name || 'Spectrum'; }
+    label: function () { return this.name || 'Spectrum'; },
+    oneditprepare: function () {
+        // The context stores from settings.js, as in node-red-contrib-agents and node-red-contrib-hal2.
+        const stores = (RED.settings.context && RED.settings.context.stores) || ['default'];
+        const select = $('#node-config-input-store');
+        stores.forEach(st => $('<option>').val(st).text(st).appendTo(select));
+        select.val(stores.includes(this.store) ? this.store
+            : ((RED.settings.context && RED.settings.context.default) || stores[0]));
+    }
 });
 </script>
