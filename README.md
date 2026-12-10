@@ -113,11 +113,16 @@ wired straight to an HTTP Response node.
 
 ## Telling the agent about the channel
 
-The nodes tell the agent in the turn itself: the note in a session's first turn, notifications, and
-the automation instruction. Put the rest in the agent's own instructions:
+The nodes tell the agent in the turn itself, so the agent's own instructions need nothing about
+iMessage:
 
-- That tapbacks arrive as `[reaktion]` lines.
-- That it may answer with `[reagera: 👍]` first, or with `TYST` alone.
+- **A session's first turn** starts with a note about the channel: plain text, no markdown. With
+  reactions on, it also says how tapbacks arrive (`[reaktion]`), that `[svar på …]` answers a given
+  message, and that the agent can answer with `[reagera: 👍]` first or with `TYST` alone. The note is
+  sent once per session and stays in the session's history. Switch it off in the configuration if the
+  agent's instructions already say it.
+- **Notifications** the agent did not see come first in the next turn.
+- **An automation turn** starts with the automation instruction.
 
 *Language* sets the lines the nodes write: Svenska (default) or English.
 

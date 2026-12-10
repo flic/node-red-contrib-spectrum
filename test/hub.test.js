@@ -39,7 +39,7 @@ describe('lib/hub', function () {
         await settle();
         assert.strictEqual(out.length, 1);
         const m = out[0];
-        assert.match(m.payload, /^\[Kanal: iMessage[^\n]*\]\n\nhej\nsläck i köket$/);
+        assert.match(m.payload, /^\[Kanal: iMessage[^\n]*\]\n\[Reaktioner: [^\n]*\[reagera: 👍\][^\n]*TYST[^\n]*\]\n\nhej\nsläck i köket$/);
         assert.strictEqual(m.sessionId, 'any;-;' + FREDRIK + ':' + Date.parse('2026-12-10T10:00:02.500Z'));
         assert.deepStrictEqual(m.jwtClaims, { sub: 'uuid-f', name: 'fredrik', via: 'spectrum' });
         assert.strictEqual(m.spectrum.person, 'fredrik');
@@ -71,6 +71,14 @@ describe('lib/hub', function () {
         const silent = await hub.reply(space.id, out[1].spectrum.turn, 'TYST');
         assert.strictEqual(silent.text, '');
         assert.deepStrictEqual(space.sent, ['Ja, kör.']);
+    });
+
+    it('leaves the reaction hint out when reactions are off', async function () {
+        const { clock, hub, out, settle } = setup({ reactions: false });
+        await hub.handleInbound(fakeSpace('any;-;' + FREDRIK), fakeMessage(FREDRIK, text('hej')));
+        clock.advance(2500);
+        await settle();
+        assert.match(out[0].payload, /^\[Kanal: iMessage[^\n]*\]\n\nhej$/);
     });
 
     it('refuses unknown senders silently, and tells a group once', async function () {
