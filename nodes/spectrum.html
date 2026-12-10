@@ -1,0 +1,133 @@
+<script type="text/html" data-template-name="ftb-spectrum">
+    <div class="form-row">
+        <label for="node-config-input-name"><i class="fa fa-tag"></i> Name</label>
+        <input type="text" id="node-config-input-name" placeholder="iMessage">
+    </div>
+    <div class="form-row">
+        <label for="node-config-input-connect"><i class="fa fa-plug"></i> Connect</label>
+        <input type="checkbox" id="node-config-input-connect" style="width:auto">
+        <span style="margin-left:6px">connect to the project (only one app per project may)</span>
+    </div>
+    <div class="form-row">
+        <label for="node-config-input-projectId"><i class="fa fa-id-card-o"></i> Project id</label>
+        <input type="text" id="node-config-input-projectId" placeholder="${PHOTON_PROJECT_ID}">
+    </div>
+    <div class="form-row">
+        <label for="node-config-input-projectSecret"><i class="fa fa-key"></i> Secret</label>
+        <input type="password" id="node-config-input-projectSecret" placeholder="${PHOTON_PROJECT_SECRET}">
+    </div>
+    <div class="form-row">
+        <label for="node-config-input-people"><i class="fa fa-users"></i> People</label>
+        <input type="text" id="node-config-input-people" placeholder="${SPECTRUM_PEOPLE}">
+    </div>
+    <div class="form-row">
+        <label for="node-config-input-subjects"><i class="fa fa-user-circle"></i> Subjects</label>
+        <input type="text" id="node-config-input-subjects" placeholder="${IMESSAGE_SUBJECTS}">
+    </div>
+    <div class="form-row">
+        <label for="node-config-input-allow"><i class="fa fa-check"></i> Also allow</label>
+        <input type="text" id="node-config-input-allow" placeholder="handles, comma separated">
+    </div>
+    <div class="form-row">
+        <label for="node-config-input-language"><i class="fa fa-language"></i> Language</label>
+        <select id="node-config-input-language">
+            <option value="sv">Svenska</option>
+            <option value="en">English</option>
+        </select>
+    </div>
+    <div class="form-row">
+        <label for="node-config-input-batchWindow"><i class="fa fa-hourglass-half"></i> Batch</label>
+        <input type="number" id="node-config-input-batchWindow" style="width:90px" min="0"> ms of quiet make a turn
+    </div>
+    <div class="form-row">
+        <label for="node-config-input-idleMinutes"><i class="fa fa-clock-o"></i> Session</label>
+        <input type="number" id="node-config-input-idleMinutes" style="width:90px" min="0"> min of silence, or a new day, start a new one
+    </div>
+    <div class="form-row">
+        <label for="node-config-input-turnTimeout"><i class="fa fa-stop-circle-o"></i> Turn timeout</label>
+        <input type="number" id="node-config-input-turnTimeout" style="width:90px" min="1"> s without an answer close the turn
+    </div>
+    <div class="form-row">
+        <label for="node-config-input-timeZone"><i class="fa fa-globe"></i> Time zone</label>
+        <input type="text" id="node-config-input-timeZone" placeholder="the system's (TZ)">
+    </div>
+    <div class="form-row">
+        <label for="node-config-input-store"><i class="fa fa-database"></i> Context store</label>
+        <input type="text" id="node-config-input-store" placeholder="default">
+    </div>
+    <div class="form-row">
+        <label>&nbsp;</label>
+        <input type="checkbox" id="node-config-input-reactions" style="width:auto"> <span>Tapbacks reach the agent, and it can react</span>
+    </div>
+    <div class="form-row">
+        <label>&nbsp;</label>
+        <input type="checkbox" id="node-config-input-firstTurnHint" style="width:auto"> <span>Tell the agent about the channel in a session's first turn</span>
+    </div>
+    <div class="form-row">
+        <label>&nbsp;</label>
+        <input type="checkbox" id="node-config-input-initiatedInstruction" style="width:auto"> <span>Tell the agent when the automation starts a turn</span>
+    </div>
+</script>
+
+<script type="text/html" data-help-name="ftb-spectrum">
+    <p>A connection to a <a href="https://photon.codes/spectrum">Spectrum</a> Cloud project for
+    iMessage, and the conversation layer on top: who may write, turns, sessions and reactions. Used by
+    Spectrum In and Spectrum Out.</p>
+    <p><b>One app per project.</b> Spectrum delivers every message to each app connected to the
+    project, and each would answer. <em>Connect</em> is off until the flow is ready, and turning it
+    off is the way back.</p>
+    <h3>Properties</h3>
+    <dl class="message-properties">
+        <dt>Project id, Secret</dt><dd>Stored as credentials. <code>${NAME}</code> is replaced by the
+        environment variable <code>NAME</code>.</dd>
+        <dt>People</dt><dd><code>name = handle, handle</code>, separated by <code>;</code> or new
+        lines. A handle is a phone number in E.164 (<code>+46…</code>) or an email address. The first
+        handle is where notifications to the name go. <code>${NAME}</code> allowed, so phone numbers
+        stay out of the flow file.</dd>
+        <dt>Subjects</dt><dd><code>name=sub</code>, comma separated: the person's subject at the
+        identity provider. It becomes <code>msg.jwtClaims.sub</code>, so an agent keeps memory per
+        person, as when the person calls it through MCP In.</dd>
+        <dt>Also allow</dt><dd>Handles that may write without being a person.</dd>
+        <dt>Batch</dt><dd>Lines written within this window of each other are one turn.</dd>
+        <dt>Session</dt><dd>Silence that ends a session; the calendar day changing ends it too, and
+        so does <code>/nystart</code> from the person. A new session has a new
+        <code>msg.sessionId</code>.</dd>
+        <dt>Turn timeout</dt><dd>A turn waits for its answer from Spectrum Out this long; new lines
+        wait for the turn. Longer than the agent's own timeout.</dd>
+        <dt>Context store</dt><dd>Where sessions are kept. A persistent store keeps them across
+        restarts.</dd>
+    </dl>
+    <h3>Who may write</h3>
+    <p>The allowlist is every person's handles plus <em>Also allow</em>. Empty means no one. Unknown
+    senders get no answer, so the channel does not confirm it exists. Group chats get one notice and
+    nothing else: the allowlist is per sender, and a group would give the agent an audience no one
+    approved.</p>
+</script>
+
+<script type="text/javascript">
+RED.nodes.registerType('ftb-spectrum', {
+    category: 'config',
+    paletteLabel: 'Spectrum',
+    defaults: {
+        name: { value: '' },
+        connect: { value: false },
+        people: { value: '${SPECTRUM_PEOPLE}' },
+        subjects: { value: '${IMESSAGE_SUBJECTS}' },
+        allow: { value: '' },
+        language: { value: 'sv' },
+        batchWindow: { value: 2500, validate: RED.validators.number(true) },
+        idleMinutes: { value: 30, validate: RED.validators.number(true) },
+        turnTimeout: { value: 330, validate: RED.validators.number(true) },
+        timeZone: { value: '' },
+        store: { value: '' },
+        reactions: { value: true },
+        firstTurnHint: { value: true },
+        initiatedInstruction: { value: true }
+    },
+    credentials: {
+        projectId: { type: 'text' },
+        projectSecret: { type: 'password' }
+    },
+    label: function () { return this.name || 'Spectrum'; }
+});
+</script>

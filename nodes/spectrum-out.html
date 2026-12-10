@@ -1,0 +1,66 @@
+<script type="text/html" data-template-name="ftb-spectrum-out">
+    <div class="form-row">
+        <label for="node-input-spectrum"><i class="fa fa-comments"></i> Spectrum</label>
+        <input type="text" id="node-input-spectrum">
+    </div>
+    <div class="form-row">
+        <label for="node-input-maxChars"><i class="fa fa-text-width"></i> Max length</label>
+        <input type="number" id="node-input-maxChars" style="width:90px" min="1"> characters in a notification
+    </div>
+    <div class="form-row">
+        <label for="node-input-dedupSeconds"><i class="fa fa-clone"></i> Dedup</label>
+        <input type="number" id="node-input-dedupSeconds" style="width:90px" min="0"> s (0 = off)
+    </div>
+    <div class="form-row">
+        <label for="node-input-name"><i class="fa fa-tag"></i> Name</label>
+        <input type="text" id="node-input-name">
+    </div>
+</script>
+
+<script type="text/html" data-help-name="ftb-spectrum-out">
+    <p>Sends to iMessage: an answer to a turn from <b>Spectrum In</b>, or a notification to a
+    person.</p>
+    <h3>Inputs</h3>
+    <dl class="message-properties">
+        <dt>payload <span class="property-type">string | number</span></dt><dd>The text.</dd>
+        <dt class="optional">to <span class="property-type">string</span></dt><dd>A notification:
+        a person's name, or a handle on the allowlist. Sent as written. The agent is told about it in
+        the next turn, since it never saw it.</dd>
+        <dt class="optional">spectrum <span class="property-type">object</span></dt><dd>An answer:
+        from Spectrum In, kept on the message through the agent. The answer is sent in the turn's
+        thread and the turn is closed, also when nothing is sent.</dd>
+    </dl>
+    <h3>An answer</h3>
+    <ul>
+        <li>Starting with <code>[reagera: 👍]</code> (or <code>[react: 👍]</code>), it puts that
+        reaction on the person's last message and sends the rest.</li>
+        <li><code>TYST</code> (or <code>SILENT</code>) alone sends nothing.</li>
+        <li>Markdown is turned into plain text: iMessage does not render it.</li>
+    </ul>
+    <h3>Output</h3>
+    <dl class="message-properties">
+        <dt>payload <span class="property-type">object</span></dt><dd><code>{ ok, to, space, text }</code>,
+        or <code>{ error }</code>.</dd>
+        <dt>statusCode <span class="property-type">number</span></dt><dd>200, or 400, 404 (unknown
+        recipient), 413 (too long), 502 or 503 (not connected): ready for an HTTP Response node.</dd>
+    </dl>
+</script>
+
+<script type="text/javascript">
+RED.nodes.registerType('ftb-spectrum-out', {
+    category: 'network',
+    color: '#87D18E',
+    defaults: {
+        name: { value: '' },
+        spectrum: { value: '', type: 'ftb-spectrum' },
+        maxChars: { value: 2000, validate: RED.validators.number(true) },
+        dedupSeconds: { value: 0, validate: RED.validators.number(true) }
+    },
+    inputs: 1,
+    outputs: 1,
+    align: 'right',
+    icon: 'font-awesome/fa-paper-plane',
+    paletteLabel: 'Spectrum Out',
+    label: function () { return this.name || 'Spectrum Out'; }
+});
+</script>

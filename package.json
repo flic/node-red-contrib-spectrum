@@ -1,0 +1,57 @@
+{
+  "name": "@frtnbach/node-red-contrib-spectrum",
+  "version": "0.1.0",
+  "description": "iMessage for Node-RED through Spectrum Cloud: Spectrum In gives one message per turn of a conversation — allowlist, batching, sessions, tapbacks — for an agent to answer, and Spectrum Out sends the answer or a notification.",
+  "keywords": [
+    "node-red",
+    "imessage",
+    "spectrum",
+    "photon",
+    "chat",
+    "agent"
+  ],
+  "author": "Fredrik Furtenbach",
+  "license": "ISC",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/flic/node-red-contrib-spectrum.git"
+  },
+  "bugs": {
+    "url": "https://github.com/flic/node-red-contrib-spectrum/issues"
+  },
+  "homepage": "https://github.com/flic/node-red-contrib-spectrum#readme",
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "nodes/",
+    "lib/",
+    "examples/",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "eslint nodes lib test && mocha \"test/**/*.test.js\"",
+    "lint": "eslint nodes lib test"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "node-red": {
+    "version": ">=4.0.0",
+    "nodes": {
+      "ftb-spectrum": "nodes/spectrum.js",
+      "ftb-spectrum-in": "nodes/spectrum-in.js",
+      "ftb-spectrum-out": "nodes/spectrum-out.js"
+    }
+  },
+  "dependencies": {
+    "@spectrum-ts/core": "12.17.1",
+    "@spectrum-ts/imessage": "12.17.1"
+  },
+  "devDependencies": {
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
+    "mocha": "^10.8.2"
+  }
+}
