@@ -1,7 +1,7 @@
 'use strict';
 // The three nodes against a stub RED and a fake connector: connecting only with Connect on, one
-// project per config node, the turn from In to Out, notifications with status codes for an HTTP
-// response, and automation turns through In's input.
+// project per config node, a message from In through the flow to Out, the typing indicator and
+// tapbacks, and notifications with status codes for an HTTP response.
 
 const assert = require('node:assert');
 const { EventEmitter } = require('node:events');
@@ -72,7 +72,7 @@ describe('nodes', function () {
     });
     afterEach(function () { configModule.setConnector(null); });
 
-    const base = { id: 'cfg', people: '${PEOPLE}', subjects: 'fredrik=uuid-f', batchWindow: 0, credentials: { projectId: '${PID}', projectSecret: '${SECRET}' } };
+    const base = { id: 'cfg', people: '${PEOPLE}', credentials: { projectId: '${PID}', projectSecret: '${SECRET}' } };
 
     it('does not connect with Connect off', async function () {
         const RED = makeRED();
@@ -82,7 +82,8 @@ describe('nodes', function () {
         await tick();
         assert.strictEqual(connects.length, 0);
         assert.strictEqual(inNode._status.text, 'Connect is off');
-        await assert.rejects(input(inNode, { to: 'fredrik', payload: 'x' }), e => e.msg.statusCode === 503);
+        const outNode = make('ftb-spectrum-out', { id: 'out', spectrum: 'cfg' });
+        assert.strictEqual((await input(outNode, { to: 'fredrik', payload: 'x' }))[0].statusCode, 503);
         await close(cfg);
     });
 
@@ -101,7 +102,7 @@ describe('nodes', function () {
         assert.strictEqual(app.stopped, 1);
     });
 
-    it('carries a turn from In through the flow to Out, which answers in the thread', async function () {
+    it('carries a message from In through the flow to Out, which answers in the thread', async function () {
         const RED = makeRED();
         const { make } = load(RED);
         const cfg = make('ftb-spectrum', Object.assign({}, base, { connect: true }));
@@ -110,16 +111,33 @@ describe('nodes', function () {
         await tick();
         assert.strictEqual(inNode._status.text, 'connected');
         const space = fakeSpace('any;-;' + FREDRIK);
-        app.messages.push([space, fakeMessage(FREDRIK, { type: 'text', text: 'hej' })]);
+        const written = fakeMessage(FREDRIK, { type: 'text', text: 'hej' });
+        app.messages.push([space, written]);
         for (let i = 0; i < 10 && !inNode._sent; i++) await new Promise(r => setTimeout(r, 5));
-        const turn = inNode._sent[0];
-        assert.strictEqual(turn.jwtClaims.sub, 'uuid-f');
-        // What the agent does: the incoming message passed through, the answer as payload.
-        const answered = Object.assign(JSON.parse(JSON.stringify(turn)), { payload: '**Hej** Fredrik' });
-        const sent = await input(outNode, answered);
+        const m = inNode._sent[0];
+        assert.strictEqual(m.payload, 'hej');
+        assert.strictEqual(m.spectrum.person, 'fredrik');
+        // A bridge: no claims, no session.
+        assert.deepStrictEqual([m.jwtClaims, m.sessionId], [undefined, undefined]);
+        // A clone, as Node-RED makes on a wire, keeps it whole.
+        const passed = () => JSON.parse(JSON.stringify(m));
+
+        assert.deepStrictEqual(await input(outNode, Object.assign(passed(), { typing: true, payload: undefined })), []);
+        assert.deepStrictEqual(space.typing, ['start']);
+        const sent = await input(outNode, Object.assign(passed(), { payload: '**Hej** Fredrik', reaction: { emoji: '👍' } }));
         assert.deepStrictEqual(space.sent, ['Hej Fredrik']);
+        assert.deepStrictEqual(written.reactions, ['👍']);
+        assert.strictEqual(space.typing.at(-1), 'stop');
         assert.strictEqual(sent[0].statusCode, 200);
-        assert.deepStrictEqual(sent[0].payload, { ok: true, to: 'fredrik', space: space.id, text: 'Hej Fredrik', reacted: undefined });
+        assert.deepStrictEqual(sent[0].payload, { ok: true, to: 'fredrik', space: space.id, text: 'Hej Fredrik', reacted: '👍' });
+
+        // Plain text off: the answer goes as written. An empty answer sends nothing.
+        const raw = make('ftb-spectrum-out', { id: 'raw', spectrum: 'cfg', plainText: false });
+        await input(raw, Object.assign(passed(), { payload: '**ja**' }));
+        assert.strictEqual(space.sent.at(-1), '**ja**');
+        assert.strictEqual((await input(outNode, Object.assign(passed(), { payload: '' })))[0].payload.text, '');
+        assert.strictEqual(space.sent.length, 2);
+        assert.strictEqual((await input(outNode, { payload: 'x' }))[0].statusCode, 400);
         await close(cfg);
     });
 
@@ -137,27 +155,6 @@ describe('nodes', function () {
         assert.strictEqual((await input(outNode, { to: 'fredrik', payload: 'x'.repeat(21) }))[0].statusCode, 413);
         assert.strictEqual((await input(outNode, { to: 'fredrik', payload: { a: 1 } }))[0].statusCode, 400);
         assert.strictEqual((await input(outNode, { payload: 'x' }))[0].statusCode, 400);
-        await close(cfg);
-    });
-
-    it('starts an automation turn from In\'s input, answered as a reply, not as a notification', async function () {
-        const RED = makeRED();
-        const { make } = load(RED);
-        const cfg = make('ftb-spectrum', Object.assign({}, base, { connect: true }));
-        const inNode = make('ftb-spectrum-in', { id: 'in', spectrum: 'cfg' });
-        const outNode = make('ftb-spectrum-out', { id: 'out', spectrum: 'cfg' });
-        await tick();
-        await assert.rejects(input(inNode, { to: 'okänd', payload: 'x' }), e => e.msg.statusCode === 404);
-        await assert.rejects(input(inNode, { to: 'fredrik', payload: '' }), e => e.msg.statusCode === 400);
-        await input(inNode, { to: 'fredrik', payload: 'Frysen är -8 grader', res: 'r' });
-        for (let i = 0; i < 10 && !inNode._sent; i++) await new Promise(r => setTimeout(r, 5));
-        const turn = inNode._sent[0];
-        assert.strictEqual(turn.res, 'r');
-        assert.strictEqual(turn.to, undefined);
-        assert.strictEqual(turn.spectrum.initiated, true);
-        const sent = await input(outNode, Object.assign({}, turn, { payload: 'Frysen är varm.' }));
-        assert.deepStrictEqual(app.created.get(FREDRIK).sent, ['Frysen är varm.']);
-        assert.strictEqual(sent[0].res, 'r');
         await close(cfg);
     });
 

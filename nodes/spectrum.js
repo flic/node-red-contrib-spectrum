@@ -1,6 +1,7 @@
 'use strict';
-// Spectrum (config): one connection to a Spectrum Cloud project for iMessage, and the conversation
-// layer on top of it (lib/hub.js). Spectrum In and Spectrum Out nodes use it.
+// Spectrum (config): one connection to a Spectrum Cloud project for iMessage, and the bridge on top
+// of it (lib/hub.js): who may write, and the spaces and messages the flow refers to by id. Spectrum
+// In and Spectrum Out nodes use it. Turns, sessions and memory are the flow's.
 //
 // Only one connection per project may run anywhere: Spectrum delivers every inbound message to
 // each app connected to the project, and each would answer. Hence Connect, which is off until the
@@ -9,7 +10,6 @@
 
 const { createHub } = require('../lib/hub');
 const { createDirectory } = require('../lib/people');
-const { contextStore } = require('../lib/context-store');
 const { resolveEnv } = require('../lib/env');
 const { connect: realConnect } = require('../lib/connect');
 
@@ -41,7 +41,6 @@ module.exports = function (RED) {
         try {
             directory = createDirectory({
                 people: resolveEnv(RED, node, config.people),
-                subjects: resolveEnv(RED, node, config.subjects),
                 allow: resolveEnv(RED, node, config.allow)
             });
         } catch (e) {
@@ -50,24 +49,14 @@ module.exports = function (RED) {
             directory = createDirectory({});
         }
 
-        const num = (v, d) => (v === undefined || v === '' || v === null || isNaN(Number(v)) ? d : Number(v));
         const hub = createHub({
             directory,
-            store: contextStore(node.context(), config.store || undefined),
             language: config.language || 'sv',
             reactions: config.reactions !== false,
-            firstTurnHint: config.firstTurnHint !== false,
-            initiatedInstruction: config.initiatedInstruction !== false,
-            batchWindowMs: num(config.batchWindow, 2500),
-            idleMs: num(config.idleMinutes, 30) * 60 * 1000,
-            turnTimeoutMs: num(config.turnTimeout, 330) * 1000,
-            // No time zone option: the day boundary is the system's (TZ), as in the other packages.
+            groups: config.groups === 'forward' ? 'forward' : 'ignore',
             log: { info: m => node.log(m), warn: m => node.warn(m), debug: m => node.debug(m) }
         });
         node.hub = hub;
-
-        const pruner = setInterval(() => { hub.prune().catch(e => node.debug('Session prune failed: ' + e.message)); }, 3600 * 1000);
-        if (pruner.unref) pruner.unref();
 
         const projectId = resolveEnv(RED, node, creds.projectId).trim();
         const projectSecret = resolveEnv(RED, node, creds.projectSecret);
@@ -126,7 +115,6 @@ module.exports = function (RED) {
 
         node.on('close', function (removed, done) {
             closed = true;
-            clearInterval(pruner);
             if (retryTimer) clearTimeout(retryTimer);
             if (wake) wake();
             if (projects.get(projectId) === node.id) projects.delete(projectId);

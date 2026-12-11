@@ -21,12 +21,19 @@
         <input type="text" id="node-config-input-people" placeholder="${SPECTRUM_PEOPLE}">
     </div>
     <div class="form-row">
-        <label for="node-config-input-subjects"><i class="fa fa-user-circle"></i> Subjects</label>
-        <input type="text" id="node-config-input-subjects" placeholder="${IMESSAGE_SUBJECTS}">
-    </div>
-    <div class="form-row">
         <label for="node-config-input-allow"><i class="fa fa-check"></i> Also allow</label>
         <input type="text" id="node-config-input-allow" placeholder="handles, comma separated">
+    </div>
+    <div class="form-row">
+        <label for="node-config-input-groups"><i class="fa fa-users"></i> Groups</label>
+        <select id="node-config-input-groups" style="width:70%">
+            <option value="ignore">left out</option>
+            <option value="forward">passed on (msg.spectrum.isGroup)</option>
+        </select>
+    </div>
+    <div class="form-row">
+        <label>&nbsp;</label>
+        <input type="checkbox" id="node-config-input-reactions" style="width:auto"> <span>Tapbacks on what the flow sent come in as text</span>
     </div>
     <div class="form-row">
         <label for="node-config-input-language"><i class="fa fa-language"></i> Language</label>
@@ -34,41 +41,15 @@
             <option value="sv">Svenska</option>
             <option value="en">English</option>
         </select>
-    </div>
-    <div class="form-row">
-        <label for="node-config-input-batchWindow"><i class="fa fa-hourglass-half"></i> Batch</label>
-        <input type="number" id="node-config-input-batchWindow" style="width:90px" min="0"> ms of quiet make a turn
-    </div>
-    <div class="form-row">
-        <label for="node-config-input-idleMinutes"><i class="fa fa-clock-o"></i> Session</label>
-        <input type="number" id="node-config-input-idleMinutes" style="width:90px" min="0"> min of silence, or a new day, start a new one
-    </div>
-    <div class="form-row">
-        <label for="node-config-input-turnTimeout"><i class="fa fa-stop-circle-o"></i> Turn timeout</label>
-        <input type="number" id="node-config-input-turnTimeout" style="width:90px" min="1"> s without an answer close the turn
-    </div>
-    <div class="form-row">
-        <label for="node-config-input-store"><i class="fa fa-database"></i> Context store</label>
-        <select id="node-config-input-store" style="width:70%"></select>
-    </div>
-    <div class="form-row">
-        <label>&nbsp;</label>
-        <input type="checkbox" id="node-config-input-reactions" style="width:auto"> <span>Tapbacks reach the agent, and it can react</span>
-    </div>
-    <div class="form-row">
-        <label>&nbsp;</label>
-        <input type="checkbox" id="node-config-input-firstTurnHint" style="width:auto"> <span>Tell the agent about the channel (and reactions) in a session's first turn</span>
-    </div>
-    <div class="form-row">
-        <label>&nbsp;</label>
-        <input type="checkbox" id="node-config-input-initiatedInstruction" style="width:auto"> <span>Tell the agent when the automation starts a turn</span>
+        <span style="font-size:12px; color:#888;">of the lines for tapbacks and replies</span>
     </div>
 </script>
 
 <script type="text/html" data-help-name="ftb-spectrum">
     <p>A connection to a <a href="https://photon.codes/spectrum">Spectrum</a> Cloud project for
-    iMessage, and the conversation layer on top: who may write, turns, sessions and reactions. Used by
-    Spectrum In and Spectrum Out.</p>
+    iMessage: who may write, and the threads and messages the flow refers to by id. Used by Spectrum
+    In and Spectrum Out. It is a bridge, and knows nothing about agents: turns, sessions, memory and
+    what an agent is told are the flow's — node-red-contrib-agents' Conversation nodes, for one.</p>
     <p><b>One app per project.</b> Spectrum delivers every message to each app connected to the
     project, and each would answer. <em>Connect</em> is off until the flow is ready, and turning it
     off is the way back.</p>
@@ -77,28 +58,19 @@
         <dt>Project id, Secret</dt><dd>Stored as credentials. <code>${NAME}</code> is replaced by the
         environment variable <code>NAME</code>.</dd>
         <dt>People</dt><dd><code>name = handle, handle</code>, separated by <code>;</code> or new
-        lines. A handle is a phone number in E.164 (<code>+46…</code>) or an email address. The first
-        handle is where notifications to the name go. <code>${NAME}</code> allowed, so phone numbers
-        stay out of the flow file.</dd>
-        <dt>Subjects</dt><dd><code>name=sub</code>, comma separated: the person's subject at the
-        identity provider. It becomes <code>msg.jwtClaims.sub</code>, so an agent keeps memory per
-        person, as when the person calls it through MCP In.</dd>
+        lines. A handle is a phone number in E.164 (<code>+46…</code>) or an email address. The name
+        goes on as <code>msg.spectrum.person</code>, and the first handle is where notifications to the
+        name go. <code>${NAME}</code> allowed, so phone numbers stay out of the flow file.</dd>
         <dt>Also allow</dt><dd>Handles that may write without being a person.</dd>
-        <dt>Batch</dt><dd>Lines written within this window of each other are one turn.</dd>
-        <dt>Session</dt><dd>Silence that ends a session; the calendar day changing ends it too, and
-        so does <code>/nystart</code> from the person. The day is the system's, in its time zone
-        (<code>TZ</code>), as in the other packages. A new session has a new
-        <code>msg.sessionId</code>.</dd>
-        <dt>Turn timeout</dt><dd>A turn waits for its answer from Spectrum Out this long; new lines
-        wait for the turn. Longer than the agent's own timeout.</dd>
-        <dt>Context store</dt><dd>Where sessions are kept, one of the stores in
-        <code>contextStorage</code> in settings.js. A persistent store keeps them across restarts.</dd>
+        <dt>Groups</dt><dd>Left out by default: the allowlist is per sender, and a group would give
+        the flow an audience no one approved.</dd>
+        <dt>Tapbacks</dt><dd>A tapback on something the flow sent comes in as a line of text
+        (<code>[reaktion] Personen satte 👍 …</code>), with the meaning as a hint; one on the person's
+        own message is left out.</dd>
     </dl>
     <h3>Who may write</h3>
     <p>The allowlist is every person's handles plus <em>Also allow</em>. Empty means no one. Unknown
-    senders get no answer, so the channel does not confirm it exists. Group chats get one notice and
-    nothing else: the allowlist is per sender, and a group would give the agent an audience no one
-    approved.</p>
+    senders get no answer, so the channel does not confirm it exists.</p>
 </script>
 
 <script type="text/javascript">
@@ -109,29 +81,15 @@ RED.nodes.registerType('ftb-spectrum', {
         name: { value: '' },
         connect: { value: false },
         people: { value: '${SPECTRUM_PEOPLE}' },
-        subjects: { value: '${IMESSAGE_SUBJECTS}' },
         allow: { value: '' },
-        language: { value: 'sv' },
-        batchWindow: { value: 2500, validate: RED.validators.number(true) },
-        idleMinutes: { value: 30, validate: RED.validators.number(true) },
-        turnTimeout: { value: 330, validate: RED.validators.number(true) },
-        store: { value: '' },
+        groups: { value: 'ignore' },
         reactions: { value: true },
-        firstTurnHint: { value: true },
-        initiatedInstruction: { value: true }
+        language: { value: 'sv' }
     },
     credentials: {
         projectId: { type: 'text' },
         projectSecret: { type: 'password' }
     },
-    label: function () { return this.name || 'Spectrum'; },
-    oneditprepare: function () {
-        // The context stores from settings.js, as in node-red-contrib-agents and node-red-contrib-hal2.
-        const stores = (RED.settings.context && RED.settings.context.stores) || ['default'];
-        const select = $('#node-config-input-store');
-        stores.forEach(st => $('<option>').val(st).text(st).appendTo(select));
-        select.val(stores.includes(this.store) ? this.store
-            : ((RED.settings.context && RED.settings.context.default) || stores[0]));
-    }
+    label: function () { return this.name || 'Spectrum'; }
 });
 </script>

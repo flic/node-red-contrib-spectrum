@@ -1,14 +1,13 @@
 {
   "name": "@frtnbach/node-red-contrib-spectrum",
-  "version": "0.1.3",
-  "description": "iMessage for Node-RED through Spectrum Cloud: Spectrum In gives one message per turn of a conversation — allowlist, batching, sessions, tapbacks — for an agent to answer, and Spectrum Out sends the answer or a notification.",
+  "version": "0.2.0",
+  "description": "iMessage for Node-RED through Spectrum Cloud, as a bridge: Spectrum In gives one message per inbound iMessage, Spectrum Out sends text, tapbacks, the typing indicator and notifications. Turns, sessions and memory live in the flow.",
   "keywords": [
     "node-red",
     "imessage",
     "spectrum",
     "photon",
-    "chat",
-    "agent"
+    "chat"
   ],
   "author": "Fredrik Furtenbach",
   "license": "ISC",

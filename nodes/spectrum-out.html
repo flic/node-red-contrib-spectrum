@@ -12,35 +12,40 @@
         <input type="number" id="node-input-dedupSeconds" style="width:90px" min="0"> s (0 = off)
     </div>
     <div class="form-row">
+        <label>&nbsp;</label>
+        <input type="checkbox" id="node-input-plainText" style="width:auto"> <span>Markdown as plain text</span>
+    </div>
+    <div class="form-row">
         <label for="node-input-name"><i class="fa fa-tag"></i> Name</label>
         <input type="text" id="node-input-name">
     </div>
 </script>
 
 <script type="text/html" data-help-name="ftb-spectrum-out">
-    <p>Sends to iMessage: an answer to a turn from <b>Spectrum In</b>, or a notification to a
-    person.</p>
+    <p>Sends to iMessage: text in a thread from <b>Spectrum In</b>, a tapback, the typing indicator,
+    or a notification to a person.</p>
     <h3>Inputs</h3>
     <dl class="message-properties">
-        <dt>payload <span class="property-type">string | number</span></dt><dd>The text.</dd>
+        <dt>payload <span class="property-type">string | number</span></dt><dd>The text. Empty sends
+        nothing.</dd>
         <dt class="optional">to <span class="property-type">string</span></dt><dd>A notification:
-        a person's name, or a handle on the allowlist. Sent as written. The agent is told about it in
-        the next turn, since it never saw it.</dd>
-        <dt class="optional">spectrum <span class="property-type">object</span></dt><dd>An answer:
-        from Spectrum In, kept on the message through the agent. The answer is sent in the turn's
-        thread and the turn is closed, also when nothing is sent.</dd>
+        a person's name, or a handle on the allowlist. Sent as written, in the person's thread.</dd>
+        <dt class="optional">spectrum <span class="property-type">object</span></dt><dd>From
+        Spectrum In, kept on the message: the text goes to <code>spaceId</code>.</dd>
+        <dt class="optional">reaction <span class="property-type">object</span></dt><dd><code>{ emoji }</code>:
+        a tapback on <code>spectrum.messageId</code>, or on the person's last message when that was a
+        tapback itself. Conversation Out sets it from an agent's <code>[reagera: 👍]</code>.</dd>
+        <dt class="optional">typing <span class="property-type">boolean</span></dt><dd>Without text
+        or reaction: switches the typing indicator in the thread on or off, and sends nothing on. It is
+        refreshed while on, for six minutes at most; anything sent in the thread switches it off,
+        an empty answer too. Wire Conversation In's second output here.</dd>
     </dl>
-    <h3>An answer</h3>
-    <ul>
-        <li>Starting with <code>[reagera: 👍]</code> (or <code>[react: 👍]</code>), it puts that
-        reaction on the person's last message and sends the rest.</li>
-        <li><code>TYST</code> (or <code>SILENT</code>) alone sends nothing.</li>
-        <li>Markdown is turned into plain text: iMessage does not render it.</li>
-    </ul>
+    <p><em>Markdown as plain text</em> (on by default): iMessage does not render it.</p>
     <h3>Output</h3>
     <dl class="message-properties">
-        <dt>payload <span class="property-type">object</span></dt><dd><code>{ ok, to, space, text }</code>,
-        or <code>{ error }</code>.</dd>
+        <dt>payload <span class="property-type">object</span></dt><dd><code>{ ok, to, space, text, reacted? }</code>,
+        or <code>{ error }</code>. For a notification, <code>space</code> is the person's thread: a
+        note for Conversation In about what the agent did not see.</dd>
         <dt>statusCode <span class="property-type">number</span></dt><dd>200, or 400, 404 (unknown
         recipient), 413 (too long), 502 or 503 (not connected): ready for an HTTP Response node.</dd>
     </dl>
@@ -54,7 +59,8 @@ RED.nodes.registerType('ftb-spectrum-out', {
         name: { value: '' },
         spectrum: { value: '', type: 'ftb-spectrum' },
         maxChars: { value: 2000, validate: RED.validators.number(true) },
-        dedupSeconds: { value: 0, validate: RED.validators.number(true) }
+        dedupSeconds: { value: 0, validate: RED.validators.number(true) },
+        plainText: { value: true }
     },
     inputs: 1,
     outputs: 1,

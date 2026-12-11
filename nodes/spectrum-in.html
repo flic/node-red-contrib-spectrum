@@ -10,41 +10,24 @@
 </script>
 
 <script type="text/html" data-help-name="ftb-spectrum-in">
-    <p>One message per turn of an iMessage conversation. Wire it to the agent, and the agent's
-    answer to <b>Spectrum Out</b>, which sends it and closes the turn.</p>
+    <p>One message per iMessage from an allowed sender. It is a bridge: turns, batching, sessions and
+    memory are the flow's. For an agent, wire it to node-red-contrib-agents' <b>Conversation In</b>,
+    with <code>spectrum.spaceId</code> as the thread, and the answer through Conversation Out to
+    <b>Spectrum Out</b>.</p>
     <h3>Outputs</h3>
     <dl class="message-properties">
         <dt>payload <span class="property-type">string</span></dt>
-        <dd>The turn: the person's lines written close together, joined with new lines. A tapback on
-        the agent's message is a line starting with <code>[reaktion]</code>, a quoted reply one
-        starting with <code>[svar på …]</code>. Notifications sent since the last turn, and in a
-        session's first turn a note about the channel, come first.</dd>
-        <dt>sessionId <span class="property-type">string</span></dt>
-        <dd>The session the turn belongs to. Give it to the agent as its session.</dd>
-        <dt>jwtClaims <span class="property-type">object</span></dt>
-        <dd><code>{ sub, name, via: "spectrum" }</code>: the person, from <em>Subjects</em> in the
-        configuration. Agents keep memory per <code>sub</code>. The node vouches for this after the
-        allowlist; it is not a verified token.</dd>
+        <dd>The text. A tapback on a message the flow sent is a line starting with
+        <code>[reaktion]</code>, with what it was put on and its usual meaning; a quoted reply one
+        starting with <code>[svar på …]</code>.</dd>
         <dt>spectrum <span class="property-type">object</span></dt>
-        <dd><code>{ spaceId, turn, sender, person, messageId, initiated, newSession }</code>. Keep it
-        on the message to Spectrum Out.</dd>
+        <dd><code>{ event, spaceId, messageId, sender, person, isGroup, platform, emoji? }</code>:
+        <code>event</code> is <code>message</code>, <code>reply</code> or <code>reaction</code>,
+        <code>person</code> the name from <em>People</em>. Keep it on the message to Spectrum Out,
+        which answers in the thread.</dd>
     </dl>
-    <h3>Input</h3>
-    <p>A turn the automation starts: the agent writes a message to the person, in their ongoing
-    session, from an event.</p>
-    <dl class="message-properties">
-        <dt>to <span class="property-type">string</span></dt><dd>The person's name.</dd>
-        <dt>payload <span class="property-type">string</span></dt><dd>The event, for example
-        "The freezer is at -8 degrees".</dd>
-    </dl>
-    <p>It comes out like a turn of the person's, with <code>spectrum.initiated</code> true and an
-    instruction for the agent first, and other properties of the message kept (an HTTP request's
-    <code>res</code>, for one). It waits for a turn in progress. Errors go to a Catch node with
-    <code>msg.statusCode</code> set.</p>
-    <h3>One turn at a time</h3>
-    <p>While a turn waits for its answer, new lines wait for the next turn instead of starting a
-    second agent run in the same conversation. <code>/nystart</code> from the person ends the
-    session.</p>
+    <p>Who the person is beyond the name — a subject at an identity provider, for an agent's memory
+    per person — the flow sets, from <code>spectrum.person</code>.</p>
 </script>
 
 <script type="text/javascript">
@@ -55,7 +38,7 @@ RED.nodes.registerType('ftb-spectrum-in', {
         name: { value: '' },
         spectrum: { value: '', type: 'ftb-spectrum' }
     },
-    inputs: 1,
+    inputs: 0,
     outputs: 1,
     icon: 'font-awesome/fa-comments',
     paletteLabel: 'Spectrum In',
