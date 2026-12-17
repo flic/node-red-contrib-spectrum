@@ -5,27 +5,31 @@ const { inboundReaction, inboundQuotedReply, inboundText, isGroup, plainText } =
 const { createDirectory } = require('../lib/people');
 const { strings } = require('../lib/strings');
 
-const sv = strings('sv');
+const sv = strings();
 
 describe('lib/messages', function () {
     it('makes a tapback on the agent\'s message a line with its meaning', function () {
         const r = inboundReaction({ content: { type: 'reaction', emoji: '👍', target: { direction: 'outbound', content: { type: 'text', text: 'Ska jag  släcka i köket?' } } } }, sv);
         assert.strictEqual(r.onAgentMessage, true);
-        assert.strictEqual(r.line, '[reaktion] Personen satte 👍 (tumme upp — normalt ja, bekräftelse, kör på) på ditt meddelande: "Ska jag släcka i köket?"');
+        assert.strictEqual(r.line, '👍 [reaction to: "Ska jag släcka i köket?"]');
+        // The emoji first, skin tone and all: agents' approval pattern (^…|👍) takes it as a yes.
+        const tone = inboundReaction({ content: { type: 'reaction', emoji: '👍🏻', target: { direction: 'outbound', content: { type: 'text', text: 'Kör?' } } } }, sv);
+        assert.strictEqual(tone.line, '👍🏻 [reaction to: "Kör?"]');
+        assert.match(tone.line, /^\s*((ja|ok)(?=$|[\s.,!:;])|👍)/u);
     });
 
     it('marks a tapback on the person\'s own message, and one without a target', function () {
         assert.strictEqual(inboundReaction({ content: { type: 'reaction', emoji: '❤️', target: { direction: 'inbound', content: { type: 'text', text: 'x' } } } }, sv).onAgentMessage, false);
         const none = inboundReaction({ content: { type: 'reaction', emoji: '🙂' } }, sv);
         assert.strictEqual(none.onAgentMessage, false);
-        assert.match(none.line, /som inte gick att slå upp$/);
+        assert.strictEqual(none.line, '🙂 [reaction to: a message that could not be looked up]');
         assert.strictEqual(inboundReaction({ content: { type: 'text', text: 'x' } }, sv), null);
     });
 
     it('tags a quoted reply with what it answers, and cuts a long target', function () {
         const long = 'a'.repeat(200);
         const line = inboundQuotedReply({ content: { type: 'reply', content: { type: 'text', text: ' ja ' }, target: { content: { type: 'text', text: long } } } }, sv);
-        assert.strictEqual(line, `[svar på "${'a'.repeat(157)}..."] ja`);
+        assert.strictEqual(line, `[reply to: "${'a'.repeat(157)}..."] ja`);
         assert.strictEqual(inboundQuotedReply({ content: { type: 'reply', content: { type: 'attachment' } } }, sv), null);
     });
 

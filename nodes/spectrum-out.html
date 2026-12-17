@@ -16,6 +16,14 @@
         <input type="checkbox" id="node-input-plainText" style="width:auto"> <span>Markdown as plain text</span>
     </div>
     <div class="form-row">
+        <label>&nbsp;</label>
+        <input type="checkbox" id="node-input-progress" style="width:auto"> <span>Status lines while an agent works</span>
+    </div>
+    <div class="form-row">
+        <label for="node-input-progressPrefix"><i class="fa fa-wrench"></i> Prefix</label>
+        <input type="text" id="node-input-progressPrefix" style="width:90px"> before each status line
+    </div>
+    <div class="form-row">
         <label for="node-input-name"><i class="fa fa-tag"></i> Name</label>
         <input type="text" id="node-input-name">
     </div>
@@ -39,8 +47,18 @@
         or reaction: switches the typing indicator in the thread on or off, and sends nothing on. It is
         refreshed while on, for six minutes at most; anything sent in the thread switches it off,
         an empty answer too. Wire Conversation In's second output here.</dd>
+        <dt class="optional">topic <span class="property-type">string</span></dt><dd><code>progress</code>:
+        the payload is a status line while an agent works, from an agent's progress output (it keeps
+        the turn's <code>spectrum</code>). The first line in a thread is sent as a message; the next
+        lines, and at last the answer after a blank line, are added to it by editing, so lines and
+        answer are one bubble. iMessage allows five edits in fifteen minutes: lines that come after
+        that show up with the answer. Nothing is sent on. A turn that ends without text, or six
+        minutes without an answer, closes the bubble with the lines it has.</dd>
     </dl>
-    <p><em>Markdown as plain text</em> (on by default): iMessage does not render it.</p>
+    <p><em>Status lines</em> (on by default) shows them; off, they are dropped. <em>Prefix</em>
+    (🔧 by default, empty for none) goes before each line.</p>
+    <p><em>Markdown as plain text</em> (on by default): iMessage does not render it. It applies to
+    answers and, since 0.3.0, to notifications.</p>
     <h3>Output</h3>
     <dl class="message-properties">
         <dt>payload <span class="property-type">object</span></dt><dd><code>{ ok, to, space, text, reacted? }</code>,
@@ -60,7 +78,9 @@ RED.nodes.registerType('ftb-spectrum-out', {
         spectrum: { value: '', type: 'ftb-spectrum' },
         maxChars: { value: 2000, validate: RED.validators.number(true) },
         dedupSeconds: { value: 0, validate: RED.validators.number(true) },
-        plainText: { value: true }
+        plainText: { value: true },
+        progress: { value: true },
+        progressPrefix: { value: '🔧' }
     },
     inputs: 1,
     outputs: 1,

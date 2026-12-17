@@ -33,15 +33,7 @@
     </div>
     <div class="form-row">
         <label>&nbsp;</label>
-        <input type="checkbox" id="node-config-input-reactions" style="width:auto"> <span>Tapbacks on what the flow sent come in as text</span>
-    </div>
-    <div class="form-row">
-        <label for="node-config-input-language"><i class="fa fa-language"></i> Language</label>
-        <select id="node-config-input-language">
-            <option value="sv">Svenska</option>
-            <option value="en">English</option>
-        </select>
-        <span style="font-size:12px; color:#888;">of the lines for tapbacks and replies</span>
+        <input type="checkbox" id="node-config-input-reactions" style="width:auto"> <span>Reactions on what the flow sent come in as text</span>
     </div>
 </script>
 
@@ -64,9 +56,12 @@
         <dt>Also allow</dt><dd>Handles that may write without being a person.</dd>
         <dt>Groups</dt><dd>Left out by default: the allowlist is per sender, and a group would give
         the flow an audience no one approved.</dd>
-        <dt>Tapbacks</dt><dd>A tapback on something the flow sent comes in as a line of text
-        (<code>[reaktion] Personen satte 👍 …</code>), with the meaning as a hint; one on the person's
-        own message is left out.</dd>
+        <dt>Reactions</dt><dd>On (default): a reaction (Apple: tapback) on something the flow sent comes
+        in as text, the emoji first and then what it was put on (<code>👍 [reaction to: "…"]</code>).
+        The emoji first, so that an approval that looks for 👍 at the start takes it; the target, so
+        that a reaction on an older message is not read as an answer to the latest. What it means is
+        left to the agent. Off: reactions are left out. One on the person's own message is always left
+        out.</dd>
     </dl>
     <h3>Who may write</h3>
     <p>The allowlist is every person's handles plus <em>Also allow</em>. Empty means no one. Unknown
@@ -83,8 +78,7 @@ RED.nodes.registerType('ftb-spectrum', {
         people: { value: '${SPECTRUM_PEOPLE}' },
         allow: { value: '' },
         groups: { value: 'ignore' },
-        reactions: { value: true },
-        language: { value: 'sv' }
+        reactions: { value: true }
     },
     credentials: {
         projectId: { type: 'text' },

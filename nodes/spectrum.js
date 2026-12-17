@@ -51,7 +51,6 @@ module.exports = function (RED) {
 
         const hub = createHub({
             directory,
-            language: config.language || 'sv',
             reactions: config.reactions !== false,
             groups: config.groups === 'forward' ? 'forward' : 'ignore',
             log: { info: m => node.log(m), warn: m => node.warn(m), debug: m => node.debug(m) }

@@ -15,6 +15,7 @@ conversation layer is its Conversation nodes:
 
 ```
 Spectrum In → Conversation In → Agent (or Dispatcher) → Conversation Out → Spectrum Out
+                     │                └─ progress (status lines) ───────────→ Spectrum Out
                      └─ events (typing, reset) ─────────────────────────────→ Spectrum Out
 ```
 
@@ -35,7 +36,7 @@ public route or open port is needed.
 ## Nodes
 
 - **Spectrum** (`ftb-spectrum`, config): the project's id and secret (credentials, `${NAME}`
-  allowed), the people, the allowlist, groups, tapbacks and language.
+  allowed), the people, the allowlist, groups and reactions.
 - **Spectrum In** (`ftb-spectrum-in`): one message per inbound message. It has no input.
 - **Spectrum Out** (`ftb-spectrum-out`): sends. Its output is the delivery, with `msg.statusCode`.
 
@@ -80,16 +81,20 @@ The allowlist is every person's handles plus *Also allow*. **Empty means no one.
 `msg.spectrum` holds ids only. Node-RED clones messages on branching wires, and the spectrum-ts
 objects would not survive that, so the node keeps them.
 
-**Tapbacks** (switch off with *Tapbacks* in the configuration):
-- A tapback on something the flow sent becomes a line, for example
-  `[reaktion] Personen satte 👍 (tumme upp — normalt ja, …) på ditt meddelande: "Ska jag släcka?"`.
-  The meaning is a hint. Only the agent, which wrote the message, knows whether 👍 is a yes or a
-  thanks.
-- A tapback on the person's own message is left out.
+**Reactions** (Apple: tapbacks; switch off with *Reactions* in the configuration):
+- A reaction on something the flow sent becomes text: the emoji first, then what it was put on, for
+  example `👍🏻 [reaction to: "Ska jag släcka?"]`.
+  - The emoji comes first so that an approval pattern anchored at the start (node-red-contrib-agents
+    takes `ja`, `ok` … or 👍) reads it as a yes, with no change node in between.
+  - The target is always there, so a reaction on an older message is not taken as an answer to the
+    latest one.
+  - What the emoji means is the agent's to read: 👍 on a question is a yes, on "done" a thanks.
+    (Until 0.3.0 the line started with `[reaktion] Personen satte 👍 (tumme upp — normalt ja, …)`.)
+- A reaction on the person's own message is left out.
 
-A **quoted reply** is tagged with the message it answers.
+A **quoted reply** is tagged with the message it answers: `[reply to: "Ska jag släcka?"] ja`.
 
-*Language* sets these lines: Svenska (default) or English.
+The markers are fixed and in English, whatever language the agent writes in (0.3.0).
 
 ## Spectrum Out
 
@@ -99,11 +104,29 @@ A **quoted reply** is tagged with the message it answers.
 | `msg.spectrum.spaceId` and `payload` | Text in that thread, the one a message from Spectrum In came from |
 | `msg.reaction.emoji` | A tapback on `msg.spectrum.messageId`. When that is gone, or was itself a tapback, it goes on the person's last written message. |
 | `msg.typing` (true/false) and no `payload` | Switches the typing indicator. There is no output. |
+| `msg.topic = "progress"`, `msg.spectrum.spaceId` and `payload` | A status line while an agent works (0.4.0). There is no output. |
 
 - Anything sent in a thread stops its typing indicator, an empty answer too.
 - An indicator no one stops goes out after six minutes.
 - *Plain text* (on by default) turns markdown into plain text, since iMessage does not render it.
+  Since 0.3.0 it applies to notifications too, not only to answers in a thread.
 - *Max length* and *Dedup* apply to notifications.
+
+**Status lines** (0.4.0). Wire an agent's progress output (node-red-contrib-agents 0.14.0 or later)
+here; it carries the turn's `msg.spectrum`. The first line in a thread is sent as a message, the
+next lines are added to it by editing, and the answer goes last after a blank line: one bubble,
+as spectrum-ts streams text. The lines and the answer may come through different Spectrum Out
+nodes on the same configuration.
+- iMessage allows five edits in fifteen minutes. spectrum-ts makes four interim edits, 1, 2, 4 and
+  8 seconds apart at least, and a final one: lines that come later show up with the answer.
+- The answer comes as an edit, so it gives no new notification; the first line did.
+- A turn that ends without text (`msg.typing = false`, a tapback only) closes the bubble with the
+  lines it has, and so does six minutes without an answer.
+- Should the status message fail, the answer goes as a message of its own.
+- *Status lines* (on by default) turns them off per node; *Prefix* (🔧 by default, empty for none)
+  goes before each line. *Plain text* applies to them.
+- Ask the agent for the line in the channel's instruction, for example "When you call tools, write
+  a short line about what you are doing." Without one, the agent sends the tool's name.
 
 The output is `{ ok, to, space, text, reacted }` or `{ error }`, with `msg.statusCode` set:
 
@@ -121,6 +144,17 @@ The output can be wired straight to an HTTP Response node.
 **The agent did not see a notification.** To tell it, send the delivery on as a note to the
 conversation: Conversation In with `msg.topic = "note"` and the delivery's `space` as the thread. It
 comes first in the next turn.
+
+## From 0.2
+
+0.3.0 changes two things:
+- A reaction reads `👍🏻 [reaction to: "…"]` and a quoted reply `[reply to: "…"] ja`: fixed
+  markers in English, with the emoji first and no meaning. The *Language* setting is gone.
+  A change node that turned a 👍 into an approval is no longer needed: the line itself matches an
+  approval pattern anchored at the start. A flow that looked for `[reaktion]` or `[svar på` must look
+  at `msg.spectrum.event` instead.
+- *Plain text* applies to notifications too. Turn it off on a Spectrum Out that must send markdown
+  as written.
 
 ## From 0.1
 

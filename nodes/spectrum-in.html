@@ -17,9 +17,9 @@
     <h3>Outputs</h3>
     <dl class="message-properties">
         <dt>payload <span class="property-type">string</span></dt>
-        <dd>The text. A tapback on a message the flow sent is a line starting with
-        <code>[reaktion]</code>, with what it was put on and its usual meaning; a quoted reply one
-        starting with <code>[svar på …]</code>.</dd>
+        <dd>The text. A reaction on a message the flow sent is the emoji first and then what it was put
+        on: <code>👍 [reaction to: "…"]</code>; a quoted reply starts with <code>[reply to: "…"]</code>.
+        The markers are in English whatever language the agent writes in.</dd>
         <dt>spectrum <span class="property-type">object</span></dt>
         <dd><code>{ event, spaceId, messageId, sender, person, isGroup, platform, emoji? }</code>:
         <code>event</code> is <code>message</code>, <code>reply</code> or <code>reaction</code>,

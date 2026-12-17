@@ -3,7 +3,10 @@
 //   msg.to                    a notification to a person (a name, or a handle on the allowlist);
 //   msg.spectrum.spaceId      text in that thread — the one a message from Spectrum In came from;
 //   msg.reaction.emoji        a tapback on msg.spectrum.messageId (or the person's last message);
-//   msg.typing true / false   the typing indicator in the thread, and nothing else.
+//   msg.typing true / false   the typing indicator in the thread, and nothing else;
+//   msg.topic 'progress'      a status line while an agent works (0.4.0): node-red-contrib-agents'
+//                             progress output, which carries the turn's msg.spectrum. The lines
+//                             and then the answer make one streamed message (lib/hub.js).
 // Anything sent in a thread stops its typing indicator, an empty answer too. The output is the
 // delivery, with msg.statusCode set, so it can go straight to an HTTP response; a message that only
 // switches the typing indicator has none.
@@ -18,6 +21,8 @@ module.exports = function (RED) {
         const maxChars = Number(config.maxChars) > 0 ? Number(config.maxChars) : 2000;
         const dedupMs = Number(config.dedupSeconds) > 0 ? Number(config.dedupSeconds) * 1000 : 0;
         const plain = config.plainText !== false;
+        const statusLines = config.progress !== false;
+        const prefix = typeof config.progressPrefix === 'string' ? config.progressPrefix.trim() : '🔧';
         const seen = new Map();
 
         if (!cfg || !cfg.hub) {
@@ -54,8 +59,11 @@ module.exports = function (RED) {
             const sp = msg.spectrum && typeof msg.spectrum === 'object' ? msg.spectrum : null;
             try {
                 if (to) {
-                    const text = textOf(msg.payload);
-                    if (text === null) return answer(400, { error: 'msg.payload must be text or a number, not ' + typeof msg.payload });
+                    // Plain text applies to a notification as to an answer (0.3.0): iMessage renders
+                    // neither, and a notification is as often written by a model.
+                    const given = textOf(msg.payload);
+                    if (given === null) return answer(400, { error: 'msg.payload must be text or a number, not ' + typeof msg.payload });
+                    const text = given && plain ? plainText(given) : given;
                     if (!text) return answer(400, { error: 'msg.payload is empty' });
                     if (text.length > maxChars) return answer(413, { error: 'longer than ' + maxChars + ' characters' });
                     if (duplicate(to, text)) return answer(200, { ok: true, deduped: true, to });
@@ -64,6 +72,14 @@ module.exports = function (RED) {
                     return answer(200, { ok: true, to, person: r.person || undefined, space: r.spaceId, text: r.text });
                 }
                 if (!sp || !sp.spaceId) return answer(400, { error: 'nothing to send to: set msg.to, or keep msg.spectrum from Spectrum In' });
+
+                // A status line has no output, as the typing indicator has none: it is not an answer,
+                // and an HTTP Response after this node must not answer twice.
+                if (msg.topic === 'progress') {
+                    const line = textOf(msg.payload);
+                    if (statusLines && line) hub.progress(sp.spaceId, (prefix ? prefix + ' ' : '') + (plain ? plainText(line) : line));
+                    return done();
+                }
 
                 const hasPayload = msg.payload !== undefined && msg.payload !== null;
                 const emoji = msg.reaction && typeof msg.reaction.emoji === 'string' ? msg.reaction.emoji : null;

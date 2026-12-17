@@ -138,6 +138,16 @@ describe('nodes', function () {
         assert.strictEqual((await input(outNode, Object.assign(passed(), { payload: '' })))[0].payload.text, '');
         assert.strictEqual(space.sent.length, 2);
         assert.strictEqual((await input(outNode, { payload: 'x' }))[0].statusCode, 400);
+
+        // Status lines through one node, the answer through another: one bubble, prefixed, plain.
+        const status = make('ftb-spectrum-out', { id: 'status', spectrum: 'cfg' });
+        const quiet = make('ftb-spectrum-out', { id: 'quiet', spectrum: 'cfg', progress: false });
+        assert.deepStrictEqual(await input(status, Object.assign(passed(), { topic: 'progress', payload: 'Söker i **Spotify**' })), []);
+        assert.deepStrictEqual(await input(quiet, Object.assign(passed(), { topic: 'progress', payload: 'tyst' })), []);
+        await tick();
+        await input(outNode, Object.assign(passed(), { payload: 'Klart.' }));
+        assert.strictEqual(space.sent.at(-1), '🔧 Söker i Spotify\n\nKlart.');
+        assert.strictEqual(space.sent.length, 3);
         await close(cfg);
     });
 
@@ -155,6 +165,12 @@ describe('nodes', function () {
         assert.strictEqual((await input(outNode, { to: 'fredrik', payload: 'x'.repeat(21) }))[0].statusCode, 413);
         assert.strictEqual((await input(outNode, { to: 'fredrik', payload: { a: 1 } }))[0].statusCode, 400);
         assert.strictEqual((await input(outNode, { payload: 'x' }))[0].statusCode, 400);
+        // Plain text applies to notifications too (0.3.0), before the length check; off, as written.
+        assert.strictEqual((await input(outNode, { to: 'fredrik', payload: '## Klart\n**ok**' }))[0].payload.text, 'Klart\nok');
+        const rawN = make('ftb-spectrum-out', { id: 'raw-n', spectrum: 'cfg', plainText: false });
+        await input(rawN, { to: 'fredrik', payload: '**rå**' });
+        assert.deepStrictEqual(app.created.get(FREDRIK).sent.slice(-2), ['Klart\nok', '**rå**']);
+        assert.strictEqual((await input(outNode, { to: 'fredrik', payload: '```\n```' }))[0].statusCode, 400);
         await close(cfg);
     });
 

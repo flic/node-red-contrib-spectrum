@@ -67,7 +67,18 @@ function inbox() {
 function fakeSpace(id, extra) {
     const space = Object.assign({
         id, type: 'dm', sent: [], typing: [],
-        send: async c => { space.sent.push(c.text); return { id: 'out' + space.sent.length }; },
+        // Streamed text (an async iterable) is read to its end, as spectrum-ts does, and kept as
+        // its deltas in streamed and as the whole text in sent.
+        streamed: [],
+        send: async c => {
+            if (c.text && typeof c.text[Symbol.asyncIterator] === 'function') {
+                const deltas = [];
+                space.streamed.push(deltas);
+                for await (const d of c.text) deltas.push(d);
+                space.sent.push(deltas.join(''));
+            } else space.sent.push(c.text);
+            return { id: 'out' + space.sent.length };
+        },
         startTyping: async () => { space.typing.push('start'); },
         stopTyping: async () => { space.typing.push('stop'); }
     }, extra || {});

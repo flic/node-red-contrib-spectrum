@@ -1,6 +1,6 @@
 {
   "name": "@frtnbach/node-red-contrib-spectrum",
-  "version": "0.2.0",
+  "version": "0.4.0",
   "description": "iMessage for Node-RED through Spectrum Cloud, as a bridge: Spectrum In gives one message per inbound iMessage, Spectrum Out sends text, tapbacks, the typing indicator and notifications. Turns, sessions and memory live in the flow.",
   "keywords": [
     "node-red",
