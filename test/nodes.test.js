@@ -144,6 +144,8 @@ describe('nodes', function () {
         const quiet = make('ftb-spectrum-out', { id: 'quiet', spectrum: 'cfg', progress: false });
         assert.deepStrictEqual(await input(status, Object.assign(passed(), { topic: 'progress', payload: 'Söker i **Spotify**' })), []);
         assert.deepStrictEqual(await input(quiet, Object.assign(passed(), { topic: 'progress', payload: 'tyst' })), []);
+        // A status line without a thread belongs to another way out (0.4.1): passed over, no 400.
+        assert.deepStrictEqual(await input(status, { topic: 'progress', payload: 'Docker: Använder list_containers' }), []);
         await tick();
         await input(outNode, Object.assign(passed(), { payload: 'Klart.' }));
         assert.strictEqual(space.sent.at(-1), '🔧 Söker i Spotify\n\nKlart.');

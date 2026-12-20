@@ -7,6 +7,8 @@
 //   msg.topic 'progress'      a status line while an agent works (0.4.0): node-red-contrib-agents'
 //                             progress output, which carries the turn's msg.spectrum. The lines
 //                             and then the answer make one streamed message (lib/hub.js).
+// A status line with nowhere to go is passed over quietly (0.4.1): it belongs to another way out, a
+// dispatcher of node-red-contrib-agents that owns the question, say, which sends it on itself.
 // Anything sent in a thread stops its typing indicator, an empty answer too. The output is the
 // delivery, with msg.statusCode set, so it can go straight to an HTTP response; a message that only
 // switches the typing indicator has none.
@@ -24,6 +26,7 @@ module.exports = function (RED) {
         const statusLines = config.progress !== false;
         const prefix = typeof config.progressPrefix === 'string' ? config.progressPrefix.trim() : '🔧';
         const seen = new Map();
+        let passed = 0;
 
         if (!cfg || !cfg.hub) {
             node.status({ fill: 'red', shape: 'ring', text: 'no Spectrum configuration' });
@@ -70,6 +73,11 @@ module.exports = function (RED) {
                     if (!hub.connected) return answer(503, { error: 'Spectrum is not connected' });
                     const r = await hub.notify(to, text);
                     return answer(200, { ok: true, to, person: r.person || undefined, space: r.spaceId, text: r.text });
+                }
+                if ((!sp || !sp.spaceId) && msg.topic === 'progress') {
+                    passed += 1;
+                    node.status({ fill: 'grey', shape: 'ring', text: passed + ' status line' + (passed === 1 ? '' : 's') + ' without a thread, passed over' });
+                    return done();
                 }
                 if (!sp || !sp.spaceId) return answer(400, { error: 'nothing to send to: set msg.to, or keep msg.spectrum from Spectrum In' });
 

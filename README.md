@@ -104,7 +104,7 @@ The markers are fixed and in English, whatever language the agent writes in (0.3
 | `msg.spectrum.spaceId` and `payload` | Text in that thread, the one a message from Spectrum In came from |
 | `msg.reaction.emoji` | A tapback on `msg.spectrum.messageId`. When that is gone, or was itself a tapback, it goes on the person's last written message. |
 | `msg.typing` (true/false) and no `payload` | Switches the typing indicator. There is no output. |
-| `msg.topic = "progress"`, `msg.spectrum.spaceId` and `payload` | A status line while an agent works (0.4.0). There is no output. |
+| `msg.topic = "progress"`, `msg.spectrum.spaceId` and `payload` | A status line while an agent works (0.4.0). There is no output. A status line without a thread is passed over quietly and counted (0.4.1): a dispatcher that owns the question (node-red-contrib-agents 0.21.0) sends it on itself. |
 
 - Anything sent in a thread stops its typing indicator, an empty answer too.
 - An indicator no one stops goes out after six minutes.
