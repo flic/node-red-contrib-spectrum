@@ -87,6 +87,13 @@ RED.nodes.registerType('ftb-spectrum-out', {
     align: 'right',
     icon: 'font-awesome/fa-paper-plane',
     paletteLabel: 'Spectrum Out',
-    label: function () { return this.name || 'Spectrum Out'; }
+    label: function () { return this.name || 'Spectrum Out'; },
+    // A node saved before a field existed shows it as off, and Done would then save it as off, though it
+    // has worked as on (0.4.2): show what the node does.
+    oneditprepare: function () {
+        if (this.plainText === undefined) $('#node-input-plainText').prop('checked', true);
+        if (this.progress === undefined) $('#node-input-progress').prop('checked', true);
+        if (this.progressPrefix === undefined) $('#node-input-progressPrefix').val('🔧');
+    }
 });
 </script>
