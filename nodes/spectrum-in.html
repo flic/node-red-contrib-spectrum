@@ -21,9 +21,11 @@
         on: <code>👍 [reaction to: "…"]</code>; a quoted reply starts with <code>[reply to: "…"]</code>.
         The markers are in English whatever language the agent writes in.</dd>
         <dt>spectrum <span class="property-type">object</span></dt>
-        <dd><code>{ event, spaceId, messageId, sender, person, isGroup, platform, emoji? }</code>:
+        <dd><code>{ event, spaceId, messageId, sender, person, isGroup, platform, service, emoji? }</code>:
         <code>event</code> is <code>message</code>, <code>reply</code> or <code>reaction</code>,
-        <code>person</code> the name from <em>People</em>. Keep it on the message to Spectrum Out,
+        <code>person</code> the name from <em>People</em>,
+        <code>service</code> <code>iMessage</code>, <code>SMS</code>, <code>RCS</code>,
+        <code>unknown</code> or null (an SMS sender can be forged). Keep it on the message to Spectrum Out,
         which answers in the thread.</dd>
     </dl>
     <p>Who the person is beyond the name — a subject at an identity provider, for an agent's memory

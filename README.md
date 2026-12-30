@@ -76,6 +76,7 @@ The allowlist is every person's handles plus *Also allow*. **Empty means no one.
 | `spectrum.messageId` | The inbound message, for a tapback on it |
 | `spectrum.sender`, `spectrum.person` | The handle, and the person's name from the configuration (or null) |
 | `spectrum.isGroup`, `spectrum.platform` | `false` unless groups are forwarded; `imessage` |
+| `spectrum.service` | What the message came by, as Spectrum says: `iMessage`, `SMS`, `RCS` or `unknown`; null when it does not say. The sender of an SMS can be forged, so check this before a flow gives access by `person`. |
 | `spectrum.emoji` | The tapback's emoji, for `reaction` |
 
 `msg.spectrum` holds ids only. Node-RED clones messages on branching wires, and the spectrum-ts

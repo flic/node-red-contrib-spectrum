@@ -36,9 +36,20 @@ describe('lib/hub', function () {
         assert.strictEqual(await hub.handleInbound(space, fakeMessage(FREDRIK, text('en till'))), 'message');
         assert.deepStrictEqual(out.map(m => m.payload), ['hej', 'en till']);
         assert.deepStrictEqual(out[0].spectrum, { event: 'message', spaceId: space.id, messageId: m1.id, sender: FREDRIK,
-            person: 'fredrik', isGroup: false, platform: 'imessage' });
+            person: 'fredrik', isGroup: false, platform: 'imessage', service: null });
         // Nothing of a conversation: no session, no claims, no turn.
         assert.deepStrictEqual(Object.keys(out[0]), ['payload', 'spectrum']);
+    });
+
+    it('says which service the message came by, null when Spectrum does not', async function () {
+        const { hub, out } = setup();
+        const space = fakeSpace('any;-;' + FREDRIK);
+        for (const service of ['iMessage', 'SMS', 'RCS', 'unknown', undefined]) {
+            const m = fakeMessage(FREDRIK, text('hej'));
+            m.sender = Object.assign({}, m.sender, { service });
+            await hub.handleInbound(space, m);
+        }
+        assert.deepStrictEqual(out.map(m => m.spectrum.service), ['iMessage', 'SMS', 'RCS', 'unknown', null]);
     });
 
     it('refuses unknown senders silently, leaves groups out unless passed on, and passes them on marked', async function () {
